@@ -20,6 +20,15 @@ type PrintPayload = {
   artwork_url?: string | null
 }
 
+function notifyStampRequest(requestId: string | undefined) {
+  if (!requestId) return
+  void fetch('/api/notify-stamp-request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requestId }),
+  }).catch(() => {})
+}
+
 export async function submitStampRequest(payload: StampPayload) {
   const supabase = createClient()
 
@@ -30,10 +39,12 @@ export async function submitStampRequest(payload: StampPayload) {
     p_stamp_text: payload.stamp_text,
     p_size: payload.size,
     p_ink_color: payload.ink_color,
+    p_logo_url: payload.logo_url ?? null,
   })
 
   if (!rpcError && rpcData) {
-    const row = rpcData as { order_number?: string }
+    const row = rpcData as { id?: string; order_number?: string }
+    notifyStampRequest(row.id)
     return { orderNumber: row.order_number ?? null, error: null }
   }
 
@@ -59,6 +70,7 @@ export async function submitStampRequest(payload: StampPayload) {
     }
   }
 
+  notifyStampRequest(data.id as string)
   return { orderNumber: data.order_number as string | null, error: null }
 }
 
